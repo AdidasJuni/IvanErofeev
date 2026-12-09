@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>StepBurn</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--tx:#111;--sub:#8e8e93;--line:#e5e5ea;--ac:#ff6a3d;--in:#f2f2f7;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--tx:#fff;--sub:#98989f;--line:#2c2c2e;--ac:#ff7a50;--in:#2c2c2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--tx:#fff;--sub:#98989f;--line:#2c2c2e;--ac:#ff7a50;--in:#2c2c2e;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#app{max-width:520px;margin:0 auto;padding:14px 16px 96px}
+h1{font-size:30px;margin:6px 0 14px;font-weight:800}
+.view{animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--sub)}
+.c{text-align:center}.sub{color:var(--sub);font-size:13px}
+.ring{position:relative;width:190px;height:190px;margin:0 auto}.ring svg{width:100%;height:100%}
+.trk{fill:none;stroke:var(--line);stroke-width:14}
+.arc{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1);transform:rotate(-90deg);transform-origin:center}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.big{font-size:34px;font-weight:800}
+.row{display:flex;gap:6px}.row>*{flex:1}
+.st{text-align:center;margin-top:14px}.st b{display:block;font-size:20px}.st span{font-size:12px;color:var(--sub)}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;border-radius:6px;transition:width .7s}
+button{font:inherit;border:0;border-radius:14px;padding:12px 14px;font-weight:700;background:var(--ac);color:#fff;transition:transform .12s;width:100%}
+button:active{transform:scale(.95)}
+button.o{background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
+button.sm{padding:9px 6px;font-size:14px}
+button.w{background:#32ade6}
+button.g{background:none;color:var(--sub);font-weight:500;font-size:13px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+input,select{width:100%;font:inherit;background:var(--in);color:var(--tx);border:0;border-radius:12px;padding:12px}
+.seg{display:flex;background:var(--in);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{background:transparent;color:var(--sub);padding:9px 4px;font-size:13px;border-radius:10px}
+.seg button.on{background:var(--card);color:var(--ac)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:.5px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{background:none;color:var(--sub);font-size:11px;font-weight:600;border-radius:0;padding:4px 0;opacity:.8}
+nav button i{display:block;font-style:normal;font-size:22px;opacity:.5}
+nav button.on{color:var(--ac);opacity:1}nav button.on i{opacity:1}
+.chart{display:flex;align-items:flex-end;height:140px;gap:2px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.b{width:70%;max-width:18px;height:0;min-height:2px;border-radius:6px;background:var(--ac);transition:height .7s}
+.b.hit{background:#34c759}.col span{font-size:9px;color:var(--sub);margin-top:4px;height:12px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:.5px solid var(--line)}
+.item .n{flex:1}.item .n small{display:block;color:var(--sub)}
+.item button{width:auto;padding:6px 12px}.x{background:none!important;color:#ff453a!important}
+.bmi{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:10px}
+.mk{position:relative;height:10px;margin-top:-10px}.mk i{position:absolute;top:0;width:3px;height:10px;background:var(--tx)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var S={p:null,days:{},dark:null,dishes:[]};
+try{var raw=localStorage.getItem('sb1');if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function save(){try{localStorage.setItem('sb1',JSON.stringify(S));}catch(e){}}
+function dk(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function day(k){k=k||dk();return S.days[k]||(S.days[k]={steps:0,water:0,meals:[]});}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
+function theme(){var r=document.documentElement;if(S.dark===null)r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.dark?'dark':'light');}
+
+/* Формулы */
+function bmr(p){return 10*p.w+6.25*p.h-5*p.age+(p.g==='m'?5:-161);}
+function stride(p){return p.h*(p.g==='m'?0.415:0.413)/100;}
+function kcalSteps(n,p){if(n<=0)return 0;var sp=stride(p)*6;var met=Math.min(6,Math.max(2,1.5+0.35*sp));return(met-1)*(bmr(p)/24)*(n/6000);}
+function km(n,p){return n*stride(p)/1000;}
+function norm(p){var b=p.g==='m'?88.362+13.397*p.w+4.799*p.h-5.677*p.age:447.593+9.247*p.w+3.098*p.h-4.33*p.age;return Math.round(b*p.act+(p.goal==='lose'?-500:p.goal==='gain'?300:0));}
+function wgoal(p){return p.wg||Math.round(p.w*33/50)*50;}
+function bmiInfo(b){
+if(b<18.5)return{l:'Недовес',c:'#4da3ff',t:'Добавьте питательные продукты и силовые тренировки. При резкой потере веса обратитесь к врачу.'};
+if(b<25)return{l:'Норма',c:'#34c759',t:'Отличный результат! Поддерживайте баланс питания и активности.'};
+if(b<30)return{l:'Избыточный вес',c:'#ff9f0a',t:'Больше ходьбы, умеренный дефицит калорий и меньше сахара помогут вернуться к норме.'};
+return{l:'Ожирение',c:'#ff453a',t:'Рекомендуем проконсультироваться с врачом и постепенно увеличивать активность.'};}
+function bmiHTML(h,w){var b=w/Math.pow(h/100,2);if(!isFinite(b)||b<5||b>80)return'<p class="sub c">Введите рост и вес</p>';
+var i=bmiInfo(b),pos=Math.min(1,Math.max(0,(b-15)/25))*100;
+return'<div class="c"><div style="font-size:38px;font-weight:800;color:'+i.c+'">'+b.toFixed(1)+'</div><div style="font-weight:700;color:'+i.c+'">'+i.l+'</div></div>'+
+'<div class="bmi"><div style="flex:3.5;background:#4da3ff"></div><div style="flex:6.5;background:#34c759"></div><div style="flex:5;background:#ff9f0a"></div><div style="flex:10;background:#ff453a"></div></div>'+
+'<div class="mk"><i style="left:'+pos+'%"></i></div><p class="sub c" style="margin-top:12px">'+i.t+'</p>';}
+
+/* Интерфейс */
+var TABS=[['today','🏃','Сегодня'],['stats','📊','Статистика'],['food','🍽','Питание'],['me','👤','Профиль']];
+var tab='today',per='week',ftype='Завтрак',pm={on:false,msg:'',last:0,lp:9.8};
+function card(t,h){return'<div class="card">'+(t?'<h3>'+t+'</h3>':'')+h+'</div>';}
+function ring(id,pct,col,inner){var C=2*Math.PI*80;
+return'<div class="ring"><svg viewBox="0 0 190 190"><circle class="trk" cx="95" cy="95" r="80"/><circle id="'+id+'" class="arc" cx="95" cy="95" r="80" stroke="'+col+'" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" data-o="'+C*(1-Math.min(1,Math.max(0,pct)))+'"/></svg><div class="mid">'+inner+'</div></div>';}
+function bar(v,m,col){return'<div class="bar"><div class="fill" style="background:'+col+'" data-w="'+Math.min(100,v/(m||1)*100)+'%"></div></div>';}
+function anim(){document.querySelectorAll('[data-o]').forEach(function(e){e.style.strokeDashoffset=e.dataset.o;});
+document.querySelectorAll('[data-w]').forEach(function(e){e.style.width=e.dataset.w;});
+document.querySelectorAll('[data-h]').forEach(function(e){e.style.height=e.dataset.h;});}
+function render(){theme();var a=document.getElementById('app');
+if(!S.p){a.innerHTML='<div class="c" style="font-size:44px;margin-top:10px">🔥👟</div><h1 class="c">StepBurn</h1><p class="sub c">Расскажите о себе — подстроим цели и расчёты</p>'+form(null,'Начать 🚀');anim();return;}
+var v={today:vToday,stats:vStats,food:vFood,me:vMe}[tab]();
+var title=TABS.filter(function(t){return t[0]===tab;})[0][2];
+a.innerHTML='<h1>'+title+'</h1><div class="view">'+v+'</div><nav>'+TABS.map(function(t){return'<button class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')"><i>'+t[1]+'</i>'+t[2]+'</button>';}).join('')+'</nav>';
+requestAnimationFrame(function(){requestAnimationFrame(anim);});}
+function go(t){tab=t;window.scrollTo(0,0);render();}
+
+/* Сегодня */
+function vToday(){var p=S.p,d=day(),wg=wgoal(p);
+var h=card('',ring('arc1',d.steps/p.sg,'var(--ac)','<div style="font-size:36px">👟</div><div class="big" id="stN">'+fmt(d.steps)+'</div><div class="sub">из '+fmt(p.sg)+' шагов</div>')+
+'<div class="row"><div class="st"><b id="stK">'+fmt(kcalSteps(d.steps,p))+'</b><span>ккал сожжено</span></div><div class="st"><b id="stD">'+km(d.steps,p).toFixed(2)+'</b><span>км</span></div><div class="st"><b id="stP">'+Math.min(100,Math.round(d.steps/p.sg*100))+'%</b><span>цель</span></div></div>');
+h+=card('Шагомер',(pm.on?'<p class="sub" style="margin-top:0">Шагомер включён. Держите телефон в руке или кармане, страница должна быть открыта.</p>':'<button onclick="startPm()">Включить шагомер</button>')+
+(pm.msg?'<p class="sub">'+pm.msg+'</p>':'')+
+'<div class="row" style="margin-top:10px"><button class="o sm" onclick="addSteps(-100)">−100</button><button class="o sm" onclick="addSteps(100)">+100</button><button class="o sm" onclick="addSteps(1000)">+1000</button></div>'+
+'<p class="sub">В браузере доступ к шагомеру iPhone закрыт: шаги считаются по датчику движения, поэтому можно поправить их вручную.</p>');
+h+=card('💧 Вода','<div style="font-size:22px;font-weight:800;margin-bottom:8px">'+d.water+' <span class="sub">/ '+wg+' мл</span></div>'+bar(d.water,wg,'#32ade6')+
+'<div class="row" style="margin-top:12px">'+[100,200,250,500].map(function(n){return'<button class="w sm" onclick="addW('+n+')">+'+n+'</button>';}).join('')+'</div><button class="g" onclick="addW(-250)">Отменить 250 мл</button>');
+return h;}
+function addSteps(n){var d=day();d.steps=Math.max(0,d.steps+n);save();render();}
+function addW(n){var d=day();d.water=Math.max(0,d.water+n);save();render();}
+function updSteps(){var p=S.p,d=day();var s=function(i,t){var e=document.getElementById(i);if(e)e.textContent=t;};
+s('stN',fmt(d.steps));s('stK',fmt(kcalSteps(d.steps,p)));s('stD',km(d.steps,p).toFixed(2));s('stP',Math.min(100,Math.round(d.steps/p.sg*100))+'%');
+var a=document.getElementById('arc1');if(a)a.style.strokeDashoffset=2*Math.PI*80*(1-Math.min(1,d.steps/p.sg));}
+function onMotion(e){var a=e.accelerationIncludingGravity;if(!a||a.x===null)return;
+var m=Math.sqrt(a.x*a.x+a.y*a.y+a.z*a.z);pm.lp=pm.lp*0.9+m*0.1;var now=Date.now();
+if(m-pm.lp>2.2&&now-pm.last>320){pm.last=now;day().steps++;save();if(tab==='today')updSteps();}}
+function startPm(){
+var go2=function(){window.addEventListener('devicemotion',onMotion);pm.on=true;pm.msg='';render();};
+try{
+if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){
+DeviceMotionEvent.requestPermission().then(function(r){if(r==='granted')go2();else{pm.msg='Доступ к датчикам не разрешён. Разрешите его в настройках Safari.';render();}}).catch(function(){pm.msg='Не удалось получить доступ к датчикам.';render();});
+}else if(typeof DeviceMotionEvent!=='undefined'){go2();}
+else{pm.msg='Датчик движения недоступен.';render();}
+}catch(e){pm.msg='Датчик движения недоступен.';render();}}
+
+/* Статистика */
+function lastN(n){var r=[];for(var i=n-1;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);r.push(dk(d));}return r;}
+function stepsOf(k){return S.days[k]?S.days[k].steps:0;}
+function vStats(){var p=S.p,keys=Object.keys(S.days).sort(),bars=[],sel;
+if(per==='all'){var m={};keys.forEach(function(k){var mk=k.slice(0,7);m[mk]=(m[mk]||0)+S.days[k].steps;});
+bars=Object.keys(m).slice(-12).map(function(k){return{l:k.slice(5),v:m[k]};});sel=keys;}
+else{sel=lastN(per==='week'?7:30);bars=sel.map(function(k){return{l:k.slice(8),v:stepsOf(k)};});}
+var max=Math.max.apply(null,[1,per==='all'?0:p.sg].concat(bars.map(function(b){return b.v;})));
+var total=sel.reduce(function(s,k){return s+stepsOf(k);},0),den=Math.max(1,per==='all'?keys.length:sel.length);
+var kc=function(ks){return ks.reduce(function(s,k){return s+kcalSteps(stepsOf(k),p);},0);};
+var wk=lastN(7);
+var seg='<div class="seg">'+[['week','Неделя'],['month','Месяц'],['all','Всё время']].map(function(o){return'<button class="'+(per===o[0]?'on':'')+'" onclick="per=\''+o[0]+'\';render()">'+o[1]+'</button>';}).join('')+'</div>';
+var h=seg+card('Шаги','<div class="chart">'+bars.map(function(b){return'<div class="col"><div class="b'+(per!=='all'&&b.v>=p.sg?' hit':'')+'" data-h="'+(b.v/max*100)+'%"></div><span>'+(bars.length>8?'':b.l)+'</span></div>';}).join('')+'</div>'+
+'<div class="row"><div class="st"><b>'+fmt(total)+'</b><span>всего</span></div><div class="st"><b>'+fmt(total/den)+'</b><span>в среднем за день</span></div></div>');
+h+=card('🔥 Сожжённые калории','<div class="row"><div class="st"><b>'+fmt(kc([dk()]))+'</b><span>сегодня</span></div><div class="st"><b>'+fmt(kc(wk))+'</b><span>неделя</span></div><div class="st"><b>'+fmt(kc(keys))+'</b><span>всё время</span></div></div>');
+h+=card('💧 Вода за 7 дней',wk.slice().reverse().map(function(k){var w=S.days[k]?S.days[k].water:0;return'<div style="margin-bottom:8px"><div class="sub" style="margin-bottom:3px">'+k.slice(8)+'.'+k.slice(5,7)+' — '+w+' мл</div>'+bar(w,wgoal(p),'#32ade6')+'</div>';}).join(''));
+return h+'<button class="o" onclick="exportCsv()">📤 Экспорт статистики</button>';}
+function exportCsv(){var p=S.p,rows=['date,steps,kcal_burned,water_ml,kcal_eaten'];
+Object.keys(S.days).sort().forEach(function(k){var d=S.days[k];rows.push([k,d.steps,Math.round(kcalSteps(d.steps,p)),d.water,d.meals.reduce(function(s,m){return s+m.kcal;},0)].join(','));});
+var t=rows.join('\n');
+if(navigator.share){navigator.share({title:'StepBurn',text:t}).catch(function(){});}
+else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){alert('Статистика скопирована в буфер обмена');}).catch(function(){alert('Не удалось скопировать');});}
+else alert('Экспорт недоступен в этом браузере');}
+
+/* Питание */
+function vFood(){var p=S.p,d=day(),n=norm(p),eaten=d.meals.reduce(function(s,m){return s+m.kcal;},0),diff=n-eaten,over=diff<0;
+var types=[['Завтрак','🍳'],['Обед','🍲'],['Ужин','🍝'],['Перекус','🍎']];
+var h=card('',ring('arc2',eaten/n,over?'#ff453a':'#34c759','<div class="big" style="font-size:30px">'+Math.abs(diff)+'</div><div class="sub" style="'+(over?'color:#ff453a':'')+'">'+(over?'превышено, ккал':'осталось, ккал')+'</div>')+
+'<div class="row"><div class="st"><b>'+eaten+'</b><span>съедено</span></div><div class="st"><b>'+n+'</b><span>норма</span></div></div>');
+h+=card('Добавить приём пищи','<div class="row" style="flex-wrap:wrap">'+types.map(function(t){return'<button class="sm'+(ftype===t[0]?'':' o')+'" style="flex:1 1 45%" onclick="ftype=\''+t[0]+'\';render()">'+t[1]+' '+t[0]+'</button>';}).join('')+'</div>'+
+'<label>Название блюда (необязательно)</label><input id="fn" placeholder="Например, овсянка"><label>Калории (ккал)</label><input id="fk" type="number" inputmode="numeric">'+
+'<div class="row" style="margin-top:12px"><button onclick="addMeal(false)">Добавить</button><button class="o" onclick="addMeal(true)">＋ и сохранить</button></div>');
+if(S.dishes.length)h+=card('Мои блюда',S.dishes.map(function(x,i){return'<div class="item"><div class="n">'+esc(x.name)+' · '+x.kcal+' ккал</div><button onclick="useDish('+i+')">+</button><button class="x" onclick="delDish('+i+')">🗑</button></div>';}).join(''));
+h+=card('Сегодня съедено',d.meals.length?d.meals.map(function(m,i){return'<div class="item"><div class="n"><b>'+esc(m.name)+'</b><small>'+m.type+'</small></div><b>'+m.kcal+' ккал</b><button class="x" onclick="delMeal('+i+')">✕</button></div>';}).join(''):'<p class="sub" style="margin:0">Пока ничего не добавлено</p>');
+return h;}
+function addMeal(sv){var k=+document.getElementById('fk').value,nm=document.getElementById('fn').value.trim();
+if(!(k>0&&k<10000)){alert('Введите калорийность от 1 до 9999');return;}
+day().meals.push({name:nm||ftype,kcal:k,type:ftype});if(sv&&nm)S.dishes.push({name:nm,kcal:k});save();render();}
+function useDish(i){var x=S.dishes[i];day().meals.push({name:x.name,kcal:x.kcal,type:ftype});save();render();}
+function delDish(i){S.dishes.splice(i,1);save();render();}
+function delMeal(i){day().meals.splice(i,1);save();render();}
+
+/* Профиль */
+function sel(id,opts,v){return'<select id="'+id+'">'+opts.map(function(o){return'<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';}
+function form(p,cta){p=p||{g:'m',age:'',h:'',w:'',goal:'maintain',act:1.375,sg:10000,wg:''};
+return card('',
+'<label>Пол</label>'+sel('fg',[['m','Мужской'],['f','Женский']],p.g)+
+'<label>Возраст</label><input id="fa" type="number" inputmode="numeric" value="'+p.age+'">'+
+'<label>Рост (см)</label><input id="fh" type="number" inputmode="numeric" value="'+p.h+'">'+
+'<label>Вес (кг)</label><input id="fw" type="number" inputmode="decimal" value="'+p.w+'">')+
+card('',
+'<label>Цель</label>'+sel('fgl',[['lose','Похудеть'],['maintain','Держать вес'],['gain','Набрать']],p.goal)+
+'<label>Уровень активности</label>'+sel('fac',[[1.2,'Низкий'],[1.375,'Лёгкий'],[1.55,'Средний'],[1.725,'Высокий']],p.act)+
+'<label>Цель шагов в день</label><input id="fs" type="number" inputmode="numeric" value="'+p.sg+'">'+
+'<label>Цель по воде, мл (пусто = авто по весу)</label><input id="fwg" type="number" inputmode="numeric" value="'+(p.wg||'')+'">')+
+'<button onclick="saveForm()">'+cta+'</button>';}
+function saveForm(){var v=function(i){return document.getElementById(i).value;};
+var p={g:v('fg'),age:+v('fa'),h:+v('fh'),w:+String(v('fw')).replace(',','.'),goal:v('fgl'),act:+v('fac'),sg:+v('fs'),wg:+v('fwg')||0};
+if(!(p.age>=10&&p.age<=100&&p.h>=100&&p.h<=250&&p.w>=25&&p.w<=300&&p.sg>0)){alert('Проверьте данные: возраст 10–100, рост 100–250 см, вес 25–300 кг, цель шагов больше 0.');return;}
+var first=!S.p;S.p=p;save();if(!first)alert('Сохранено ✅');render();}
+function vMe(){var p=S.p;
+var th=S.dark===null?'auto':S.dark?'dark':'light';
+return card('⚖️ Калькулятор ИМТ','<div class="row"><div><label>Рост (см)</label><input id="bh" type="number" inputmode="numeric" value="'+p.h+'" oninput="updBmi()"></div><div><label>Вес (кг)</label><input id="bw" type="number" inputmode="decimal" value="'+p.w+'" oninput="updBmi()"></div></div><div id="bmiOut" style="margin-top:12px">'+bmiHTML(p.h,p.w)+'</div>')+
+card('Оформление','<div class="seg">'+[['auto','Авто'],['light','☀️ Светлая'],['dark','🌙 Тёмная']].map(function(o){return'<button class="'+(th===o[0]?'on':'')+'" onclick="setTheme(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div>')+
+'<h2 style="margin:6px 0 10px">Мои данные</h2>'+form(p,'Сохранить')+
+'<p class="sub c">Дневная норма: '+norm(p)+' ккал · вода: '+wgoal(p)+' мл</p>';}
+function updBmi(){var h=+document.getElementById('bh').value,w=+String(document.getElementById('bw').value).replace(',','.');document.getElementById('bmiOut').innerHTML=bmiHTML(h,w);}
+function setTheme(t){S.dark=t==='auto'?null:t==='dark';save();render();}
+
+if(pm.on===false&&typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission!=='function'){pm.msg='';}
+render();
+</script>
+</body>
+</html>
