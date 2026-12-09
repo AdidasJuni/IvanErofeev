@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Мини-футбол</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#12161c;--fg:#e8edf3;--accent:#3b82f6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,Roboto,sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;padding-top:calc(env(safe-area-inset-top,0px) + 8px);pointer-events:none}
+#hud>div{background:rgba(10,12,16,.5);border-radius:14px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.row{display:flex;gap:9px;align-items:center;font-weight:700;font-size:19px}
+.row span{font-size:12px;opacity:.85;font-weight:600;max-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+i.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.5);flex:none}
+#tm{font-size:12px;opacity:.75}
+.ov{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;background:rgba(8,10,14,.86);padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 24px;display:flex}
+.ov.hide{display:none}
+.box{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;width:100%;max-width:380px}
+h1{margin:0;font-size:28px}
+h3{margin:6px 0 0;font-size:13px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+p{margin:0;opacity:.8;line-height:1.45;font-size:15px;white-space:pre-line}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.chips.c2{grid-template-columns:1fr 1fr}
+button{background:var(--accent);color:#fff;border:0;border-radius:16px;padding:14px 36px;font-size:19px;font-weight:700}
+.chip{background:#222a35;border:2px solid transparent;border-radius:10px;padding:8px 2px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:5px;justify-content:center;min-height:56px;word-break:break-word}
+.chip.sel{border-color:var(--accent);background:#2b3544}
+.chip i.sw{width:22px;height:22px}
+#startBtn{margin-top:8px}
+.sg{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 12px;align-items:center;width:100%}
+.sg .l{text-align:right;font-weight:700;font-size:15px}.sg .r{text-align:left;font-weight:700;font-size:15px}
+.sg .m{font-size:11px;opacity:.65;text-transform:uppercase;letter-spacing:.5px;text-align:center}
+.tm{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.pc{width:48px;height:48px;border-radius:50%;border:3px solid rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+#sumStats{background:rgba(255,255,255,.05);border-radius:14px;padding:12px 10px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><div>
+  <div class="row"><i class="sw" id="c0"></i><span id="n0"></span><b id="s0">0</b>:<b id="s1">0</b><span id="n1"></span><i class="sw" id="c1"></i></div>
+  <div id="tm"></div>
+</div></div>
+
+<div class="ov" id="menu"><div class="box">
+  <h1>⚽ Мини-футбол</h1>
+  <h3>Ваша команда</h3><div class="chips" id="chMy"></div>
+  <h3>Команда бота</h3><div class="chips" id="chBot"></div>
+  <h3>Сложность бота</h3><div class="chips" id="chDiff"></div>
+  <h3>Длительность матча</h3><div class="chips" id="chDur"></div>
+  <h3>Тип матча</h3><div class="chips c2" id="chType"></div>
+  <button id="startBtn">Начать матч</button>
+</div></div>
+<div class="ov hide" id="ht"><div class="box"><h1>Перерыв</h1><p id="htScore"></p><button id="contBtn">Продолжить</button></div></div>
+<div class="ov hide" id="sum"><div class="box" style="max-width:420px"><h3>Основное время</h3><div class="sg" id="sumHead"></div><div class="sg" id="sumStats"></div><button id="sumBtn"></button></div></div>
+<div class="ov hide" id="end"><div class="box"><h1 id="endTitle"></h1><p id="endScore"></p><button id="againBtn">Играть снова</button></div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+/* ===================== Telegram ===================== */
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.disableVerticalSwipes && tg.disableVerticalSwipes(); } catch (e) {}
+  try { tg.setHeaderColor('#12161c'); tg.setBackgroundColor('#12161c'); } catch (e) {}
+  if (tg.themeParams && tg.themeParams.button_color) document.documentElement.style.setProperty('--accent', tg.themeParams.button_color);
+}
+const impact = t => { try { tg && tg.HapticFeedback.impactOccurred(t); } catch (e) {} };
+const notify = t => { try { tg && tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
+
+/* ===================== Константы и данные ===================== */
+const FW = 1400, FH = 800, CY = FH / 2;
+const GW = 210, GD = 46, BOX_W = 170, BOX_H = 400;
+const PR = 20, BR = 9;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const reach = p => p.r + BR + 10;
+const pwr = p => .7 + p.pw / 20 * .6;                 // множитель силы удара от стата (0.85…1.3)
+const pingpong = c => { const t = (c / .9) % 2; return t < 1 ? t : 2 - t; };
+
+// 8 команд: a — основной цвет, b — второй (полосы)
+const TEAMS = [
+  { n: 'Лорд', a: '#8b5cf6' }, { n: 'Иж', a: '#86efac' }, { n: 'Варселона', a: '#f87171' }, { n: 'Динано', a: '#1e3a8a' },
+  { n: 'Аль-насраль', a: '#facc15' }, { n: 'Аль-миляль', a: '#7dd3fc' }, { n: 'Реаль Мадред', a: '#f8fafc' }, { n: 'Ювантус', a: '#ffffff', b: '#111111' },
+  // ещё 8 команд (названия-пародии, цвета в тон)
+  { n: 'Бавория', a: '#991b1b' }, { n: 'Челсонг', a: '#2563eb' }, { n: 'Зенид', a: '#14b8a6' }, { n: 'Мелан', a: '#dc2626', b: '#111111' },
+  { n: 'Интор', a: '#1d4ed8', b: '#111111' }, { n: 'Селтис', a: '#16a34a', b: '#ffffff' }, { n: 'Валенсио', a: '#f97316' }, { n: 'Палермон', a: '#f472b6' }
+];
+const swatch = t => t.b ? `repeating-linear-gradient(90deg,${t.a} 0 4px,${t.b} 4px 8px)` : t.a;
+const lum = h => { const n = parseInt(h.slice(1), 16); return (((n >> 16) & 255) * .299 + ((n >> 8) & 255) * .587 + (n & 255) * .114) / 255; };
+// Расстановка в долях поля для команды 0 (атакует вправо): [x, y, вратарь?]
+const HOME = [[.04,.5,1],[.2,.28],[.2,.72],[.4,.18],[.4,.5],[.4,.82],[.46,.5]];
+
+const cfg = { my: 0, bot: 1, dur: 120, type: 'normal', diff: 1 };   // настройки меню
+const tn = t => TEAMS[t ? cfg.bot : cfg.my].n + (t && cfg.my === cfg.bot ? ' (бот)' : '');
+
+/* Сложность бота: скорость, реакция, разброс ударов, шанс паса, вратарь, второй прессингующий, пенальти */
+const DIFFS = [
+  { mv: .74, react: .6, sp: 1.3, pass: .15, gk: .7, pred: 0, press: 0, wide: .2, gkp: -.12 },   // лёгкий
+  { mv: .92, react: .28, sp: .7, pass: .3, gk: .92, pred: 1, press: 0, wide: .08, gkp: 0 },     // средний
+  { mv: 1, react: .18, sp: .55, pass: .4, gk: 1, pred: 1, press: 1, wide: .04, gkp: .08 },      // сложный
+  { mv: 1.06, react: .1, sp: .35, pass: .5, gk: 1.08, pred: 1, press: 1, wide: .02, gkp: .16 }  // профи
+];
+const D = () => DIFFS[cfg.diff];
+
+/* ===================== Составы и статы ===================== */
+function rngSeed(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* Детерминированный состав команды: номера 0–20 и статы 5–20 */
+function makeSquad(ti) {
+  const R = rngSeed(ti * 977 + 13), base = 9 + R() * 4, st = () => clamp(Math.round(base + (R() - .5) * 10), 5, 20);
+  const nums = [...Array(21).keys()];
+  for (let i = 20; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+  return HOME.map((h, i) => {
+    const sv = st(), pw = st(), sz = st(), df = st();   // скорость, сила удара, размер (вратарь), защита (защитник)
+    const def = i === 0 ? 8 : i < 3 ? df : 8;           // защитники — своя «защита», остальные базово 8
+    return { num: nums[i], sv, pw, def, spd: 130 + sv * 4.3,
+             r: i === 0 ? 13 + sz * .75 : PR,           // размер вратаря = площадь перехвата
+             m: .8 + def / 20 * .8 };                   // «прочность» в столкновениях
+  });
+}
+
+/* ===================== Состояние ===================== */
+let players = [], ball = { x: FW / 2, y: CY, vx: 0, vy: 0, last: 0 }, score = [0, 0], half = 1, timeLeft = 0;
+let state = 'menu', goalT = 0, goalTeam = 0, shake = 0, active = null, chaser1 = null, trail = [];
+let cam = { x: FW / 2, y: CY }, pen = null;
+let stats = null, manualT = 0, chaser2 = null;   // статистика матча, блокировка автопереключения, 2-й прессингующий бот
+const halfLen = () => cfg.dur / 2;
+const elapsed = () => (half - 1) * halfLen() + halfLen() - timeLeft;          // время матча от 0 до конца
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+function resetPositions() {
+  players.forEach(p => { p.x = p.hx; p.y = p.hy; p.vx = p.vy = 0; p.cool = 0; p.think = 0; });
+  ball = { x: FW / 2, y: CY, vx: 0, vy: 0, last: 0 }; trail = [];
+}
+function setHud() {
+  $('n0').textContent = tn(0); $('n1').textContent = tn(1);
+  $('c0').style.background = swatch(TEAMS[cfg.my]); $('c1').style.background = swatch(TEAMS[cfg.bot]);
+}
+function newMatch() {
+  players = [];
+  [cfg.my, cfg.bot].forEach((ti, t) => makeSquad(ti).forEach((s, i) => {
+    const h = HOME[i], hx = (t ? 1 - h[0] : h[0]) * FW, hy = (t ? 1 - h[1] : h[1]) * FH;
+    players.push(Object.assign({ t, gk: i === 0, hx, hy, x: hx, y: hy, vx: 0, vy: 0, fx: t ? -1 : 1, fy: 0, cool: 0, think: 0 }, s));
+  }));
+  score = [0, 0]; half = 1; timeLeft = halfLen(); active = chaser1 = chaser2 = null; pen = null; manualT = 0;
+  stats = { poss: [0, 0], shots: [0, 0], sot: [0, 0], goals: [] };
+  resetPositions(); setHud(); state = 'play';
+  ['menu', 'ht', 'end'].forEach(i => $(i).classList.add('hide'));
+}
+function goal(team) {
+  if (state === 'pen') { penEnd('goal'); return; }
+  const lp = ball.lastP, ag = !!lp && lp.t !== team;          // автогол: последним мяч тронул игрок пропустившей команды
+  stats.goals.push({ team, num: lp ? lp.num : '?', ag, time: elapsed() });
+  if (!ag) { stats.sot[team] = Math.max(stats.sot[team], stats.goals.filter(g => g.team === team).length); stats.shots[team] = Math.max(stats.shots[team], stats.sot[team]); }
+  score[team]++; goalTeam = team; goalT = 2; state = 'goal'; shake = 10; notify('success');
+}
+function showResult(title, sub) {
+  state = 'end'; $('endTitle').textContent = title; $('endScore').textContent = sub; $('end').classList.remove('hide');
+}
+/* Конец тайма: перерыв / итог / пенальти */
+function endHalf() {
+  const line = tn(0) + '  ' + score[0] + ' : ' + score[1] + '  ' + tn(1);
+  if (half === 1) { state = 'ht'; $('htScore').textContent = 'Счёт после 1-го тайма\n' + line; $('ht').classList.remove('hide'); notify('warning'); }
+  else showSummary();
+}
+
+/* Итоги основного времени: команды по бокам, таблица статистики в центре, голы с минутой */
+function showSummary() {
+  state = 'sum'; notify('warning');
+  const tot = stats.poss[0] + stats.poss[1] || 1, p0 = Math.round(stats.poss[0] / tot * 100);
+  const dot = t => {
+    const k = TEAMS[t ? cfg.bot : cfg.my], light = !k.b && lum(k.a) > .5, n = makeSquad(t ? cfg.bot : cfg.my)[1 + Math.floor(Math.random() * 6)].num;
+    return `<div class="tm"><div class="pc" style="background:${swatch(k)};color:${light ? '#111' : '#fff'};text-shadow:${light ? '0 0 3px #fff,0 0 3px #fff' : '0 0 3px #000,0 0 3px #000'}">${n}</div>${tn(t)}</div>`;
+  };
+  $('sumHead').innerHTML = dot(0) + `<div style="font-size:38px;font-weight:800">${score[0]} : ${score[1]}</div>` + dot(1);
+  const row = (a, m, b) => `<div class="l">${a}</div><div class="m">${m}</div><div class="r">${b}</div>`;
+  const gl = t => { const g = stats.goals.filter(x => x.team === t).map(x => (x.ag ? 'АГ ' : '') + x.num + ' · ' + fmt(x.time)); return g.length ? g.join('<br>') : '—'; };
+  $('sumStats').innerHTML = row(p0 + '%', 'Владение', (100 - p0) + '%') + row(stats.shots[0], 'Удары', stats.shots[1]) + row(stats.sot[0], 'В створ', stats.sot[1]) + row(gl(0), '⚽ Голы', gl(1));
+  const tie = score[0] === score[1] && cfg.type === 'normal';
+  $('sumBtn').textContent = tie ? 'Перейти к серии пенальти' : 'Играть снова'; $('sumBtn').dataset.pen = tie ? '1' : '';
+  $('sum').classList.remove('hide');
+}
+
+/* ===================== Ввод ===================== */
+const cv = $('c'), ctx = cv.getContext('2d');
+let cw = 0, ch = 0, dpr = 1;
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 }, kb = { id: null, on: false, charge: 0 }, keys = {};
+const JR = 60, BTN_R = 52, SW_R = 28;
+const swPos = () => ({ x: cw - 190, y: ch - 80 }), btnPos = () => ({ x: cw - 90, y: ch - 115 }), joyDef = () => ({ x: 100, y: ch - 115 });
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); cw = innerWidth; ch = innerHeight; cv.width = cw * dpr; cv.height = ch * dpr; }
+addEventListener('resize', resize); resize();
+
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId);
+  const b = btnPos();
+  if (Math.hypot(e.clientX - b.x, e.clientY - b.y) < BTN_R * 1.6 && kb.id === null) { kb.id = e.pointerId; startKick(); }
+  else if (Math.hypot(e.clientX - swPos().x, e.clientY - swPos().y) < SW_R * 1.6) switchPlayer();
+  else if (e.clientX < cw * .55 && e.clientY > ch * .3 && joy.id === null) { joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0; }
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerId !== joy.id) return;
+  let dx = (e.clientX - joy.ox) / JR, dy = (e.clientY - joy.oy) / JR; const m = Math.hypot(dx, dy);
+  if (m > 1) { dx /= m; dy /= m; } joy.x = dx; joy.y = dy;
+});
+const up = e => {
+  if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; }
+  if (e.pointerId === kb.id) { kb.id = null; releaseKick(); }
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); startKick(); } keys[e.code] = 1; });
+addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') releaseKick(); });
+
+/* Вектор движения (джойстик или клавиатура) с мёртвой зоной */
+function inp() {
+  let jx = joy.x, jy = joy.y;
+  if (joy.id === null) { jx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0); jy = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0); }
+  const m = Math.hypot(jx, jy);
+  return m < .12 ? [0, 0] : m > 1 ? [jx / m, jy / m] : [jx, jy];
+}
+function startKick() { if (!kb.on) { kb.on = true; kb.charge = 0; } }
+function releaseKick() {
+  if (!kb.on) return; kb.on = false;
+  if (state === 'pen') { if (pen.phase === 'aim' && pen.team === 0) penShoot(pen.aimY, pingpong(kb.charge)); kb.charge = 0; return; }
+  const p = active;
+  if (p && state === 'play' && dist(p, ball) < reach(p)) {
+    const power = 260 + 520 * Math.min(1, kb.charge / .8);        // пас … сильный удар (× стат силы)
+    if (Math.hypot(p.vx, p.vy) > 40) kick(p, p.fx, p.fy, power);   // бьём туда, куда смотрим
+    else kick(p, FW - p.x, CY - p.y, power);                       // стоим — по воротам
+  }
+  kb.charge = 0;
+}
+
+/* Кнопка «смена курсора»: переключает на второго по близости к мячу игрока (повторное нажатие — обратно) */
+function switchPlayer() {
+  if (state !== 'play' || !active) return;
+  const list = players.filter(p => p.t === 0 && p !== active).sort((a, b) => dist(a, ball) - dist(b, ball));
+  if (list[0]) { active = list[0]; manualT = 2; impact('light'); }   // 2 сек автопереключение не перебивает выбор
+}
+/* Учёт ударов по воротам: сильный удар в сторону чужих ворот; «в створ» — если траектория попадает в рамку */
+function countShot(p, v) {
+  const gX = p.t ? 0 : FW;
+  if (v < 470 || ball.vx * (gX - p.x) <= 0 || Math.abs(gX - p.x) > 650) return;
+  const yl = ball.y + ball.vy * (gX - ball.x) / ball.vx;
+  if (Math.abs(yl - CY) < GW / 2 + 70) { stats.shots[p.t]++; if (Math.abs(yl - CY) < GW / 2 - BR) stats.sot[p.t]++; }
+}
+
+/* ===================== Физика и ИИ ===================== */
+function kick(p, dx, dy, power) {
+  const l = Math.hypot(dx, dy) || 1, v = power * pwr(p);
+  ball.vx = dx / l * v + p.vx * .25; ball.vy = dy / l * v + p.vy * .25; ball.last = p.t; ball.lastP = p; if (state === 'play') countShot(p, v);
+  p.cool = .4; p.think = 0;
+  if (v > 650) { shake = 9; impact('heavy'); } else if (p.t === 0) impact('light');
+}
+function moveTo(p, tx, ty, dt, mul) {
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy); let vx = 0, vy = 0;
+  if (d > 4) { const sp = p.spd * mul * Math.min(1, d / 50); vx = dx / d * sp; vy = dy / d * sp; }
+  const k = Math.min(1, dt * 8); p.vx += (vx - p.vx) * k; p.vy += (vy - p.vy) * k;
+}
+function control(p, dt) {                                   // игрок пользователя
+  const [jx, jy] = inp(), k = Math.min(1, dt * 10);
+  p.vx += (jx * p.spd - p.vx) * k; p.vy += (jy * p.spd - p.vy) * k;
+  if (kb.on) kb.charge += dt;
+}
+function ai(p, dt, isChaser) {
+  const t = p.t, gX = t ? 0 : FW, own = t ? FW : 0, toBall = dist(p, ball);
+  if (p.gk) {
+    const gx = t ? FW - 30 : 30; let ty = ball.y;
+    if (ball.vx * (gx - ball.x) > 0 && Math.abs(ball.vx) > 60 && (!t || D().pred)) ty = ball.y + ball.vy * Math.abs(gx - ball.x) / Math.abs(ball.vx); // предсказание
+    ty = clamp(ty, CY - GW / 2 + 8, CY + GW / 2 - 8);
+    let tx = gx;
+    if (toBall < 150 && Math.abs(ball.x - own) < BOX_W && Math.abs(ball.y - CY) < BOX_H / 2) { tx = ball.x; ty = ball.y; } // выход
+    moveTo(p, tx, ty, dt, t ? D().gk : .92);
+    if (toBall < reach(p) && p.cool <= 0) kick(p, FW / 2 - p.x, (Math.random() - .5) * FH * .8, 430); // вынос
+    return;
+  }
+  if (isChaser) {
+    const gl = Math.hypot(gX - ball.x, CY - ball.y) || 1, gdx = (gX - ball.x) / gl, gdy = (CY - ball.y) / gl;
+    const s = (p.x - ball.x) * gdx + (p.y - ball.y) * gdy, px = ball.x + ball.vx * .2, py = ball.y + ball.vy * .2;
+    if (s < 6) moveTo(p, px + gdx * 30, py + gdy * 30, dt, D().mv); else moveTo(p, px - gdx * 28, py - gdy * 28, dt, D().mv);
+    if (toBall < reach(p) && p.cool <= 0) { p.think += dt; if (p.think > D().react) decide(p, gX); } else p.think = Math.min(p.think, 0);
+    return;
+  }
+  if (t && p === chaser2 && D().press) { moveTo(p, ball.x + ball.vx * .2, ball.y + ball.vy * .2, dt, D().mv * .85); return; }
+  moveTo(p, clamp(p.hx + (ball.x - FW / 2) * .4, 70, FW - 70), clamp(p.hy + (ball.y - CY) * .3, 50, FH - 50), dt, t ? D().mv * .85 : .78);
+}
+/* Бот: удар по воротам (дальность зависит от силы удара), пас или ведение */
+function decide(p, gX) {
+  if (Math.hypot(gX - p.x, CY - p.y) < 300 + p.pw * 9) { kick(p, gX - p.x, CY + (Math.random() - .5) * GW * D().sp - p.y, 520 + Math.random() * 180); return; }
+  const pressed = players.some(o => o.t !== p.t && dist(o, p) < 90);
+  let mate = null, md = 1e9;
+  players.forEach(m => { if (m === p || m.t !== p.t || m.gk) return; const d = dist(m, p); if (d > 120 && d < 480 && (m.x - p.x) * (gX - p.x) > 0 && d < md) { md = d; mate = m; } });
+  if (mate && (pressed || Math.random() < D().pass)) {
+    const a = (Math.random() - .5) * .3, dx = mate.x + mate.vx * .3 - p.x, dy = mate.y + mate.vy * .3 - p.y, c = Math.cos(a), s = Math.sin(a);
+    kick(p, dx * c - dy * s, dx * s + dy * c, clamp(md, 220, 600) / pwr(p));
+  } else p.think = -.5;
+}
+function pickActive() {
+  let best = null, bd = 1e9;
+  players.forEach(p => { if (p.t === 0) { const d = dist(p, ball); if (d < bd) { bd = d; best = p; } } });
+  if (!active || (manualT <= 0 && best !== active && bd < dist(active, ball) - 25)) active = best;
+}
+function pickChaser() {
+  let best = null, bd = 1e9;
+  players.forEach(p => { if (p.t === 1 && !p.gk) { const d = dist(p, ball); if (d < bd) { bd = d; best = p; } } });
+  if (!chaser1 || (best !== chaser1 && bd < dist(chaser1, ball) - 30)) chaser1 = best;
+  chaser2 = null; let b2 = 1e9;                       // второй ближайший (прессингует на сложных уровнях)
+  players.forEach(p => { if (p.t === 1 && !p.gk && p !== chaser1) { const d = dist(p, ball); if (d < b2) { b2 = d; chaser2 = p; } } });
+}
+/* Стены, ворота, сетка, фиксация гола */
+function ballWalls() {
+  if (ball.y < BR) { ball.y = BR; ball.vy = Math.abs(ball.vy) * .8; }
+  if (ball.y > FH - BR) { ball.y = FH - BR; ball.vy = -Math.abs(ball.vy) * .8; }
+  for (const s of [0, 1]) {
+    let x = s ? FW - ball.x : ball.x, vx = s ? -ball.vx : ball.vx;
+    if (x < BR) {
+      const lim = GW / 2 - BR;
+      if (Math.abs(ball.y - CY) < lim) {
+        if (x < -BR && (state === 'play' || (state === 'pen' && pen.phase === 'shot'))) goal(s ? 0 : 1);
+        if (x < BR - GD) { x = BR - GD; vx = Math.abs(vx) * .2; }
+        if (x < 0) { if (ball.y < CY - lim) { ball.y = CY - lim; ball.vy = Math.abs(ball.vy) * .3; } if (ball.y > CY + lim) { ball.y = CY + lim; ball.vy = -Math.abs(ball.vy) * .3; } }
+      } else { x = BR; vx = Math.abs(vx) * .8; }
+      ball.x = s ? FW - x : x; ball.vx = s ? -vx : vx;
+    }
+  }
+}
+/* Физика мяча: трение, столкновения со списком игроков (защита усиливает отбор), стены, след */
+function ballPhys(dt, list) {
+  const f = Math.pow(.5, dt); ball.vx *= f; ball.vy *= f;
+  const bs = Math.hypot(ball.vx, ball.vy); if (bs > 900) { ball.vx *= 900 / bs; ball.vy *= 900 / bs; }
+  ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+  list.forEach(p => {
+    const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx, dy), md = p.r + BR;
+    if (d > 0 && d < md) {
+      const nx = dx / d, ny = dy / d; ball.x = p.x + nx * md; ball.y = p.y + ny * md;
+      const vn = (ball.vx - p.vx) * nx + (ball.vy - p.vy) * ny;
+      if (vn < 0) { const k = 1.7 + (p.t !== ball.last ? p.def / 20 * .5 : 0); ball.vx -= k * vn * nx; ball.vy -= k * vn * ny; } // отбор
+      ball.last = p.t; ball.lastP = p; if (state === 'pen' && p === pen.g) pen.touch = 1;
+    }
+  });
+  ballWalls();
+  if (Math.hypot(ball.vx, ball.vy) > 140) trail.push({ x: ball.x, y: ball.y, l: 1 });
+  trail.forEach(t => t.l -= dt * 3); trail = trail.filter(t => t.l > 0);
+}
+function step(dt) {
+  if (state === 'pen') { stepPen(dt); return; }
+  if (state === 'play') { timeLeft -= dt; stats.poss[ball.last] += dt; manualT -= dt; if (timeLeft <= 0) { timeLeft = 0; endHalf(); return; } }
+  else { goalT -= dt; if (goalT <= 0) { resetPositions(); state = 'play'; } }
+  players.forEach(p => p.cool -= dt);
+  if (state === 'play') { pickActive(); pickChaser(); players.forEach(p => p === active ? control(p, dt) : ai(p, dt, p === chaser1)); }
+  else players.forEach(p => { p.vx *= .9; p.vy *= .9; });
+  players.forEach(p => {
+    p.x = clamp(p.x + p.vx * dt, p.r, FW - p.r); p.y = clamp(p.y + p.vy * dt, p.r, FH - p.r);
+    const sp = Math.hypot(p.vx, p.vy); if (sp > 40) { p.fx = p.vx / sp; p.fy = p.vy / sp; }
+  });
+  for (let i = 0; i < players.length; i++) for (let j = i + 1; j < players.length; j++) {   // столкновения с учётом массы
+    const a = players[i], b = players[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), md = a.r + b.r;
+    if (d > 0 && d < md) {
+      const nx = dx / d, ny = dy / d, ov = md - d, tm = a.m + b.m;
+      a.x -= nx * ov * b.m / tm; a.y -= ny * ov * b.m / tm; b.x += nx * ov * a.m / tm; b.y += ny * ov * a.m / tm;
+      const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (vn < 0) { const ja = vn * .6 * 2 * b.m / tm, jb = vn * .6 * 2 * a.m / tm; a.vx += nx * ja; a.vy += ny * ja; b.vx -= nx * jb; b.vy -= ny * jb; }
+    }
+  }
+  ballPhys(dt, players);
+}
+
+/* ===================== Серия пенальти ===================== */
+function startPens() {
+  state = 'pen'; pen = { k: 0, sc: [0, 0], tk: [0, 0], log: [[], []] }; $('ht').classList.add('hide'); penSetup();
+}
+function penSetup() {
+  const team = pen.k % 2, field = players.filter(p => p.t === team && !p.gk);
+  const s = field[pen.tk[team] % field.length], g = players.find(p => p.t !== team && p.gk);
+  const goalX = team === 0 ? FW : 0, sgn = team === 0 ? 1 : -1;
+  Object.assign(pen, { team, s, g, goalX, sgn, gx: goalX - sgn * 26, phase: 'aim', t: 0, touch: 0, aimY: CY, res: '' });
+  ball = { x: goalX - sgn * 190, y: CY, vx: 0, vy: 0, last: team }; trail = [];
+  s.x = ball.x - sgn * (s.r + BR + 14); s.y = CY; s.vx = s.vy = 0; s.fx = sgn; s.fy = 0;
+  g.x = pen.gx; g.y = CY; g.vx = g.vy = 0; kb.charge = 0;
+  if (team === 1) {                                    // бот бьёт: заранее выбирает цель и силу
+    pen.delay = 1.3 + Math.random() * .8; pen.botPow = .55 + Math.random() * .4;
+    pen.botAim = CY + (Math.random() < D().wide ? (Math.random() < .5 ? -1 : 1) * (GW / 2 + 50) : (Math.random() * 2 - 1) * (GW / 2 - 12));
+  }
+}
+function penShoot(aimY, power) {
+  const { s, g } = pen;
+  let y = aimY + power * power * 45 * (Math.random() * 2 - 1);     // чем сильнее удар, тем хуже точность
+  if (power > .97) y = CY + (Math.random() < .5 ? -1 : 1) * (GW / 2 + 70); // перебор силы — мимо
+  kick(s, pen.goalX - ball.x, y - ball.y, 300 + power * 500);
+  pen.phase = 'shot'; pen.t = 0; pen.touch = 0; kb.charge = 0;
+  if (pen.team === 0) {                                // вратарь бота угадывает сторону (лучше при высокой скорости)
+    const ok = Math.random() < .35 + g.sv / 20 * .25 + D().gkp;
+    pen.dive = ok ? clamp(y, CY - GW / 2, CY + GW / 2) + (Math.random() - .5) * 40 : CY + (Math.random() < .5 ? -1 : 1) * (15 + Math.random() * 85);
+  }
+}
+function penEnd(res) {
+  if (pen.phase === 'result') return;
+  pen.res = res; pen.phase = 'result'; pen.t = 0; pen.tk[pen.team]++; pen.log[pen.team].push(res === 'goal');
+  if (res === 'goal') { pen.sc[pen.team]++; shake = 10; notify('success'); }
+}
+function penCheck() {                                  // победитель серии: 0 / 1 / -1 (продолжаем)
+  const [a, b] = pen.sc, [ta, tb] = pen.tk;
+  if (ta <= 3 && tb <= 3 && !(ta === 3 && tb === 3)) { if (a + (3 - ta) < b) return 1; if (b + (3 - tb) < a) return 0; return -1; }
+  if (ta === tb && ta >= 3 && a !== b) return a > b ? 0 : 1;
+  return -1;
+}
+function stepPen(dt) {
+  pen.t += dt;
+  const { s, g } = pen, mine = pen.team === 0, [jx, jy] = inp();
+  if (!mine && pen.phase !== 'result') g.vy += (jy * g.spd * 1.6 - g.vy) * Math.min(1, dt * 10);   // вы — вратарь
+  else if (mine && pen.phase === 'shot' && pen.t > .15) moveTo(g, g.x, pen.dive, dt, 2.2);         // бросок вратаря бота
+  else g.vy *= .8;
+  if (pen.phase === 'aim') {
+    if (mine) { pen.aimY = CY + clamp(jy, -1.15, 1.15) * GW / 2; if (kb.on) kb.charge += dt; }
+    else if (pen.t > pen.delay) penShoot(pen.botAim, pen.botPow);
+  }
+  g.vx = 0; g.x = pen.gx; g.y = clamp(g.y + g.vy * dt, CY - GW / 2 + g.r * .6, CY + GW / 2 - g.r * .6);
+  ballPhys(dt, [g]);
+  if (pen.phase === 'shot' && (pen.t > 2.4 || (pen.t > .5 && Math.hypot(ball.vx, ball.vy) < 30))) penEnd(pen.touch ? 'save' : 'miss');
+  if (pen.phase === 'result' && pen.t > 1.5) {
+    const w = penCheck();
+    if (w >= 0) showResult(w === 0 ? '🏆 Победа по пенальти!' : 'Поражение по пенальти', 'Основное время: ' + score[0] + ' : ' + score[1] + '\nПенальти: ' + pen.sc[0] + ' : ' + pen.sc[1]);
+    else { pen.k++; penSetup(); }
+  }
+}
+
+/* ===================== Камера ===================== */
+const viewScale = () => Math.min(cw / 620, ch / 420) * (state === 'pen' ? 1.2 : 1);
+function updateCam(dt) {
+  let tx = ball.x + ball.vx * .25, ty = ball.y + ball.vy * .25;
+  if (state === 'pen') { tx = (ball.x + pen.goalX) / 2; ty = CY; }
+  else if (active && state !== 'menu') { tx = tx * .7 + active.x * .3; ty = ty * .7 + active.y * .3; }
+  const k = Math.min(1, dt * 4); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  const s = viewScale(), M = 60, fit = (v, half, max) => { const lo = half - M, hi = max - half + M; return lo > hi ? max / 2 : clamp(v, lo, hi); };
+  cam.x = fit(cam.x, cw / s / 2, FW); cam.y = fit(cam.y, ch / s / 2, FH);
+  shake = Math.max(0, shake - dt * 30);
+}
+
+/* ===================== Отрисовка ===================== */
+function circle(x, y, r, fill, stroke, lw) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.lineWidth = lw || 2; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function drawField() {
+  for (let i = 0; i < 14; i++) { ctx.fillStyle = i % 2 ? '#2f7d3a' : '#2b7435'; ctx.fillRect(i * FW / 14, 0, FW / 14 + 1, FH); }
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.strokeRect(0, 0, FW, FH);
+  ctx.beginPath(); ctx.moveTo(FW / 2, 0); ctx.lineTo(FW / 2, FH); ctx.stroke();
+  circle(FW / 2, CY, 100, null, 'rgba(255,255,255,.8)', 3); circle(FW / 2, CY, 4, '#fff');
+  ctx.strokeRect(0, CY - BOX_H / 2, BOX_W, BOX_H); ctx.strokeRect(FW - BOX_W, CY - BOX_H / 2, BOX_W, BOX_H);
+  ctx.strokeRect(0, CY - 100, 70, 200); ctx.strokeRect(FW - 70, CY - 100, 70, 200);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-GD, CY - GW / 2, GD, GW); ctx.fillRect(FW, CY - GW / 2, GD, GW);
+  ctx.strokeRect(-GD, CY - GW / 2, GD, GW); ctx.strokeRect(FW, CY - GW / 2, GD, GW);
+}
+/* Игрок: круг в цветах команды (с полосами у Ювантуса) + крупный номер */
+function drawPlayer(p) {
+  const kit = TEAMS[p.t ? cfg.bot : cfg.my], same = cfg.my === cfg.bot;
+  if (p === active) circle(p.x, p.y, p.r + 6 + Math.sin(performance.now() / 150) * 1.5, null, '#fff', 3);
+  ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.clip();
+  ctx.fillStyle = kit.a; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+  if (kit.b) { ctx.fillStyle = kit.b; const w = p.r * .4; for (let k = 0; k < 5; k += 2) ctx.fillRect(p.x - p.r + k * w, p.y - p.r, w, p.r * 2); }
+  ctx.restore();
+  circle(p.x, p.y, p.r, null, same ? (p.t ? '#ef4444' : '#3b82f6') : 'rgba(0,0,0,.6)', same || p.gk ? 5 : 3);
+  const light = !kit.b && lum(kit.a) > .5, fg = light ? '#111' : '#fff';
+  ctx.font = `800 ${p.r * 1.1}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = p.r * .26; ctx.strokeStyle = light ? '#fff' : '#000'; ctx.strokeText(p.num, p.x, p.y + 1); ctx.fillStyle = fg; ctx.fillText(p.num, p.x, p.y + 1);
+  circle(p.x + p.fx * (p.r - 2), p.y + p.fy * (p.r - 2), 3.5, '#fff', '#000', 1);        // направление взгляда
+}
+function drawBall() {
+  trail.forEach(t => circle(t.x, t.y, BR * t.l, 'rgba(255,255,255,' + t.l * .35 + ')'));
+  circle(ball.x, ball.y, BR, '#000', '#fff', 1.5);
+}
+function banner(txt, col) {
+  ctx.font = '800 64px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.strokeStyle = '#000'; ctx.lineWidth = 6;
+  ctx.strokeText(txt, cw / 2, ch * .4); ctx.fillText(txt, cw / 2, ch * .4);
+}
+/* Таблица серии пенальти: зелёный круг — гол, красный — незабитый, серый контур — ещё впереди */
+function drawPenTable() {
+  const hb = $('hud').firstElementChild.getBoundingClientRect(), R = 8, GAP = 22;
+  const rows = [0, 1].map(t => {
+    const turn = pen.team === t && pen.phase !== 'result' ? 1 : 0;      // слот текущего удара
+    return Math.max(3, pen.log[t].length + turn);
+  });
+  const slots = Math.max(rows[0], rows[1]), w = 30 + slots * GAP + 8, x0 = cw / 2 - w / 2, y0 = hb.bottom + 8;
+  ctx.fillStyle = 'rgba(10,12,16,.5)'; ctx.beginPath(); ctx.roundRect(x0, y0, w, 56, 12); ctx.fill();
+  [0, 1].forEach(t => {
+    const y = y0 + 16 + t * 24, kit = TEAMS[t ? cfg.bot : cfg.my];
+    circle(x0 + 15, y, 7, kit.a, 'rgba(255,255,255,.6)', 1.5);
+    for (let i = 0; i < slots; i++) {
+      const x = x0 + 38 + i * GAP, r = pen.log[t][i];
+      if (r === undefined) circle(x, y, R, null, 'rgba(255,255,255,.3)', 2);
+      else circle(x, y, R, r ? '#22c55e' : '#ef4444', 'rgba(0,0,0,.4)', 1.5);
+    }
+  });
+}
+function drawHud() {
+  if (state === 'pen') drawPenTable();
+  const d = joyDef(), jb = joy.id !== null ? { x: joy.ox, y: joy.oy } : d;
+  circle(jb.x, jb.y, JR, 'rgba(255,255,255,.04)', 'rgba(255,255,255,.18)', 2);
+  circle(jb.x + joy.x * JR * .7, jb.y + joy.y * JR * .7, 26, 'rgba(255,255,255,.25)');
+  const b = btnPos(), penAim = state === 'pen' && pen.phase === 'aim' && pen.team === 0;
+  circle(b.x, b.y, BTN_R, kb.on ? 'rgba(59,130,246,.55)' : 'rgba(59,130,246,.28)', 'rgba(255,255,255,.25)', 2);
+  if (kb.on && (state !== 'pen' || penAim)) {
+    const v = state === 'pen' ? pingpong(kb.charge) : Math.min(1, kb.charge / .8);
+    ctx.beginPath(); ctx.arc(b.x, b.y, BTN_R + 6, -Math.PI / 2, -Math.PI / 2 + 6.283 * v); ctx.strokeStyle = v > .97 && state === 'pen' ? '#ef4444' : '#fff'; ctx.lineWidth = 5; ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '700 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('УДАР', b.x, b.y);
+  if (state === 'play' || state === 'goal') { const w = swPos(); circle(w.x, w.y, SW_R, 'rgba(255,255,255,.1)', 'rgba(255,255,255,.25)', 2); ctx.font = '700 24px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('⇄', w.x, w.y + 1); }
+  if (state === 'goal') banner('ГОЛ!', goalTeam ? '#ef4444' : '#60a5fa');
+  if (state === 'pen') {
+    if (pen.phase === 'result') banner(pen.res === 'goal' ? 'ГОЛ!' : pen.res === 'save' ? 'СЕЙВ!' : 'МИМО!', pen.res === 'goal' ? '#4ade80' : '#f87171');
+    ctx.font = '600 14px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.85)';
+    const hint = pen.phase !== 'aim' ? '' : pen.team === 0 ? 'Джойстик — цель · держите УДАР — сила' : 'Вы вратарь: джойстик вверх/вниз';
+    ctx.fillText(hint, cw / 2, ch - 24);
+  }
+}
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#23592b'; ctx.fillRect(0, 0, cw, ch);
+  const s = viewScale(), sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
+  ctx.save(); ctx.translate(cw / 2 + sx, ch / 2 + sy); ctx.scale(s, s); ctx.translate(-cam.x, -cam.y);
+  drawField();
+  if (state === 'pen') { drawPlayer(pen.g); drawPlayer(pen.s); }
+  else if (state !== 'menu') players.forEach(drawPlayer);
+  if (state === 'pen' && pen.phase === 'aim' && pen.team === 0) {      // прицел на воротах
+    circle(pen.goalX, pen.aimY, 12, null, '#fff', 3); ctx.beginPath(); ctx.moveTo(pen.goalX - 18, pen.aimY); ctx.lineTo(pen.goalX + 18, pen.aimY); ctx.stroke();
+  }
+  drawBall(); ctx.restore();
+  if (state !== 'menu') drawHud();
+  $('hud').style.visibility = state === 'menu' ? 'hidden' : 'visible';
+  $('s0').textContent = score[0]; $('s1').textContent = score[1];
+  const m = Math.floor(timeLeft / 60), sec = Math.ceil(timeLeft % 60);
+  $('tm').textContent = state === 'pen' ? 'Пенальти ' + pen.sc[0] + ' : ' + pen.sc[1] : half + '-й тайм · ' + fmt(elapsed());
+}
+
+/* ===================== Цикл, меню, кнопки ===================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (state === 'play' || state === 'goal' || state === 'pen') step(dt);
+  updateCam(dt); draw(); requestAnimationFrame(frame);
+}
+function chips(id, key, items) {
+  const el = $(id); el.innerHTML = items.map(([v, h]) => `<button class="chip" data-v="${v}">${h}</button>`).join('');
+  const mark = () => [...el.children].forEach(b => b.classList.toggle('sel', b.dataset.v == cfg[key]));
+  el.onclick = e => { const b = e.target.closest('.chip'); if (b) { cfg[key] = isNaN(b.dataset.v) ? b.dataset.v : +b.dataset.v; mark(); } };
+  mark();
+}
+const teamItems = TEAMS.map((t, i) => [i, `<i class="sw" style="background:${swatch(t)}"></i>${t.n}`]);
+chips('chMy', 'my', teamItems); chips('chBot', 'bot', teamItems);
+chips('chDiff', 'diff', [[0, 'Лёгкий'], [1, 'Средний'], [2, 'Сложный'], [3, 'Профи']]);
+chips('chDur', 'dur', [[90, '1,5 мин'], [120, '2 мин'], [180, '3 мин'], [300, '5 мин']]);
+chips('chType', 'type', [['friendly', 'Товарищеский<br>(ничья без пенальти)'], ['normal', 'Обычный<br>(при ничьей — пенальти)']]);
+
+$('startBtn').onclick = newMatch;
+$('contBtn').onclick = () => { half = 2; timeLeft = halfLen(); resetPositions(); active = chaser1 = null; $('ht').classList.add('hide'); state = 'play'; };
+function toMenu() {
+  ['end', 'sum', 'ht'].forEach(i => $(i).classList.add('hide')); $('menu').classList.remove('hide');
+  players = []; pen = null; score = [0, 0]; timeLeft = 0; ball = { x: FW / 2, y: CY, vx: 0, vy: 0, last: 0 }; state = 'menu';
+}
+$('againBtn').onclick = toMenu;
+$('sumBtn').onclick = () => { if ($('sumBtn').dataset.pen) { $('sum').classList.add('hide'); startPens(); } else toMenu(); };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
