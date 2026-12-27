@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ОГЭ Математика — конспекты</title>
+<meta name="claude:search" content="Сайт для подготовки к ОГЭ по математике: конспекты по алгебре, геометрии и теории вероятностей с формулами, примерами решений, типичными ошибками и шпаргалками. Есть поиск, светлая и тёмная тема, отметки о пройденных темах и прогресс.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbfbfa;--sf:#fff;--tx:#1f2328;--mu:#6b7280;--bd:#e5e7eb;--ac:#4f46e5;--ac2:#eef2ff;--ok:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111113;--sf:#1a1a1e;--tx:#ececf0;--mu:#9a9aa5;--bd:#2c2c33;--ac:#818cf8;--ac2:#23233a;--ok:#4ade80}}
+:root[data-theme="dark"]{--bg:#111113;--sf:#1a1a1e;--tx:#ececf0;--mu:#9a9aa5;--bd:#2c2c33;--ac:#818cf8;--ac2:#23233a;--ok:#4ade80}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--bd)}
+header b{flex:1;cursor:pointer}
+button{font:inherit;color:inherit;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:6px 12px;cursor:pointer;transition:.2s}
+button:hover{border-color:var(--ac)}
+.wrap{display:flex;max-width:1150px;margin:auto}
+nav{width:290px;flex:none;padding:16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto}
+nav input{width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--sf);color:var(--tx);font:inherit;margin-bottom:10px}
+nav h4{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+nav a{display:block;padding:6px 10px;border-radius:8px;color:var(--tx);text-decoration:none;font-size:14px}
+nav a:hover,nav a.on{background:var(--ac2);color:var(--ac)}
+nav a.d::after{content:" ✓";color:var(--ok)}
+main{flex:1;min-width:0;padding:24px 20px 60px;animation:f .35s}
+@keyframes f{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:30px;margin:.2em 0}h2{font-size:18px;margin:1.6em 0 .5em}
+.mu{color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:14px 0}
+.card{display:block;padding:16px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;color:var(--tx);text-decoration:none;transition:.2s}
+.card:hover{transform:translateY(-3px);border-color:var(--ac)}
+.card small{color:var(--mu);display:block}
+.card.d{border-color:var(--ok)}
+.bar{height:8px;background:var(--bd);border-radius:9px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--ac);transition:width .5s}
+.box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 16px;margin:8px 0;overflow-x:auto}
+.sum{background:var(--ac2);border-radius:12px;padding:12px 16px}
+details{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:10px 16px;margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+.err{border-left:3px solid #ef4444;padding:2px 12px;margin:6px 0}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;justify-content:space-between;gap:8px;margin-top:28px;flex-wrap:wrap}
+#menu{display:none}
+@media(max-width:800px){#menu{display:block}nav{position:fixed;left:0;top:56px;z-index:4;background:var(--bg);width:82%;max-width:320px;transform:translateX(-105%);transition:.25s;border-right:1px solid var(--bd)}nav.open{transform:none}h1{font-size:24px}}
+mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+</style>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]},svg:{fontCache:"global"}};</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.min.js"></script>
+</head>
+<body>
+<header><button id="menu">☰</button><b id="logo">📐 ОГЭ · Математика</b><button id="th">🌓</button></header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<script type="text/plain" id="raw">
+## A|chisla|Числа и координатная прямая|Дроби, проценты, степени, корни, округление
+T: Дроби: для сложения приводи к общему знаменателю. Чтобы сравнить, переведи в десятичные или приведи к общему знаменателю.
+T: Процент — сотая часть. Найти $p\%$ от $a$: $a\cdot\frac{p}{100}$. Найти число по его части: делим на долю.
+T: Корень $\sqrt a$ — неотрицательное число, квадрат которого равен $a$. Для оценки зажимай между точными квадратами: $49\lt50\lt64\Rightarrow7\lt\sqrt{50}\lt8$.
+T: Округление: смотрим на первую отброшенную цифру — 5 и больше округляем вверх. Промежутки: $[a;b]$ — концы входят, $(a;b)$ — не входят.
+F: $a^m\cdot a^n=a^{m+n},\quad (a^m)^n=a^{mn},\quad a^{-n}=\frac1{a^n},\quad a^0=1$
+F: $\sqrt{ab}=\sqrt a\cdot\sqrt b,\quad \sqrt{\tfrac ab}=\tfrac{\sqrt a}{\sqrt b},\quad \sqrt{a^2}=|a|$
+E: Между какими целыми числами лежит $\sqrt{90}$? ## $81\lt90\lt100$, значит $9\lt\sqrt{90}\lt10$.
+E: Цена 800 ₽ выросла на 15%. Новая цена? ## $800\cdot1{,}15=920$ ₽.
+X: $\sqrt{a+b}=\sqrt a+\sqrt b$ — неверно. Знак минус при отрицательной степени: $2^{-3}=\frac18$, а не $-8$. Забывают, что на числовой прямой большее число правее.
+S: Степени — складываем показатели при умножении. Корни — оценка по квадратам. Проценты — умножение на $p/100$.
+## A|vyrazh|Алгебраические выражения|ФСУ, многочлены, алгебраические дроби
+T: Многочлены приводим: раскрываем скобки, собираем подобные слагаемые.
+T: Алгебраическую дробь сокращаем, только разложив числитель и знаменатель на множители. Сумму дробей — приводим к общему знаменателю.
+T: Знаменатель не равен нулю — всегда учитывай ОДЗ.
+F: $(a\pm b)^2=a^2\pm2ab+b^2,\qquad a^2-b^2=(a-b)(a+b)$
+F: $a^3\pm b^3=(a\pm b)(a^2\mp ab+b^2)$
+E: Сократите $\dfrac{x^2-9}{x^2+3x}$. ## $\frac{(x-3)(x+3)}{x(x+3)}=\frac{x-3}{x}$.
+E: Найдите $(2x-3)^2$ при $x=2$. ## $(4-3)^2=1$. Или по формуле: $4x^2-12x+9=16-24+9=1$.
+X: $(a+b)^2=a^2+b^2$ — теряют $2ab$. Сокращают слагаемые, а не множители: $\frac{x+3}{3}\ne x$.
+S: Видишь разность квадратов — раскладывай. Дробь сокращай только после разложения на множители.
+## A|uravn|Уравнения и неравенства|Линейные, квадратные, дробные, системы
+T: Линейное $ax=b$: $x=b/a$. При умножении или делении неравенства на отрицательное число знак меняется.
+T: Квадратное $ax^2+bx+c=0$: считаем дискриминант $D$. Если $D\gt0$ — два корня, $D=0$ — один, $D\lt0$ — корней нет.
+T: Дробное уравнение: числитель равен нулю, а знаменатель не равен нулю. Систему решают подстановкой или сложением.
+T: Квадратное неравенство решаем методом интервалов: корни на прямой, расставляем знаки по параболе.
+F: $D=b^2-4ac,\qquad x_{1,2}=\dfrac{-b\pm\sqrt D}{2a}$
+F: Теорема Виета: $x_1+x_2=-\frac ba,\quad x_1x_2=\frac ca$
+E: Решите $x^2-5x+6=0$. ## $D=25-24=1$, $x=\frac{5\pm1}{2}$, то есть $x=2$ или $x=3$.
+E: Решите $x^2-4\lt0$. ## $(x-2)(x+2)\lt0\Rightarrow x\in(-2;2)$.
+X: Не проверяют ОДЗ в дробных уравнениях. Не меняют знак неравенства при делении на отрицательное. Путают знак $b$ в формуле корней.
+S: $D=b^2-4ac$; Виета для проверки; неравенства — интервалами; ответ записывай промежутком.
+## A|funk|Функции и графики|Линейная, квадратичная, обратная пропорциональность
+T: Линейная $y=kx+b$: $k$ — наклон, $b$ — пересечение с осью $Oy$. При $k\gt0$ функция растёт.
+T: Парабола $y=ax^2+bx+c$: при $a\gt0$ ветви вверх. Вершина в точке $x_0=-\frac b{2a}$. Нули — корни уравнения.
+T: Гипербола $y=\frac kx$: две ветви в I и III четвертях при $k\gt0$, во II и IV при $k\lt0$.
+T: Чтение графика: ищи нули, промежутки возрастания, наибольшее и наименьшее значения, пересечение графиков.
+F: Прямая через две точки: $k=\dfrac{y_2-y_1}{x_2-x_1}$
+E: Найдите $k$ прямой через $(1;3)$ и $(3;7)$. ## $k=\frac{7-3}{3-1}=2$. Тогда $b=3-2=1$, $y=2x+1$.
+E: Вершина параболы $y=x^2-6x+5$? ## $x_0=3$, $y_0=9-18+5=-4$. Вершина $(3;-4)$.
+X: Путают $k$ и $b$. Считают нули по вершине. Забывают, что у гиперболы $x\ne0$.
+S: $k$ — наклон, $b$ — сдвиг по $Oy$. Вершина $x_0=-b/2a$. Гипербола не пересекает оси.
+## A|progr|Последовательности и прогрессии|Арифметическая и геометрическая, проценты
+T: Арифметическая: каждый член получается прибавлением $d$. Геометрическая: умножением на $q$.
+T: Сложный процент: рост на $p\%$ в год — геометрическая прогрессия со знаменателем $1+\frac{p}{100}$.
+T: В задачах на закономерности выпиши первые члены и найди правило.
+F: $a_n=a_1+(n-1)d,\qquad S_n=\dfrac{a_1+a_n}{2}\cdot n$
+F: $b_n=b_1q^{n-1},\qquad S_n=\dfrac{b_1(q^n-1)}{q-1}$
+E: $a_1=4,\ d=3$. Найдите $S_{10}$. ## $a_{10}=4+27=31$, $S_{10}=\frac{4+31}{2}\cdot10=175$.
+E: Вклад 10000 ₽ под 10% на 2 года. ## $10000\cdot1{,}1^2=12100$ ₽.
+X: Путают $n$ и $n-1$ в формуле члена. Прибавляют проценты вместо умножения на коэффициент.
+S: Арифметическая — разность $d$, геометрическая — знаменатель $q$. Сложный процент — $q=1+p/100$.
+## A|tekst|Текстовые задачи|Движение, работа, сплавы, проценты
+T: Всегда вводи $x$ для искомой величины, составляй таблицу и уравнение.
+T: Движение: по течению скорость $v+u$, против — $v-u$. Встречное движение — скорости складываются.
+T: Работа: вся работа $=1$, производительность $=1/t$; совместно — производительности складываются.
+T: Сплавы и смеси: масса вещества $=$ масса смеси $\times$ концентрация.
+F: $S=vt,\qquad A=pt,\qquad m=c\cdot M$
+E: Первый рабочий делает работу за 6 ч, второй за 3 ч. За сколько вместе? ## $\frac16+\frac13=\frac12$, значит 2 часа.
+E: Катер: 30 км по течению и 30 против за 4 ч. Скорость течения 5. Скорость катера? ## $\frac{30}{v+5}+\frac{30}{v-5}=4$ даёт $v=20$ км/ч.
+X: Не переводят единицы. Берут отрицательный или лишний корень. Складывают время вместо производительности.
+S: Таблица, уравнение, проверка корня на смысл задачи.
+## G|treug|Треугольники|Признаки, подобие, тригонометрия
+T: Признаки равенства: по двум сторонам и углу между ними, по стороне и двум углам, по трём сторонам. Подобие — по двум углам.
+T: Сумма углов $180°$. Медианы пересекаются в одной точке и делятся 2:1 от вершины. Биссектриса делит угол пополам.
+T: В прямоугольном треугольнике: теорема Пифагора и $\sin,\cos,\tan$. Медиана к гипотенузе равна её половине.
+F: $a^2+b^2=c^2,\quad \sin\alpha=\frac{\text{прот.}}{\text{гип.}},\ \cos\alpha=\frac{\text{прил.}}{\text{гип.}},\ \tan\alpha=\frac{\text{прот.}}{\text{прил.}}$
+F: $S=\frac12ah,\qquad S=\frac12ab\sin\gamma,\qquad \text{подобие: } \frac{S_1}{S_2}=k^2$
+E: Катеты 6 и 8. Гипотенуза? ## $\sqrt{36+64}=10$.
+E: Стороны подобных треугольников 3 и 9. $S_1=5$. $S_2$? ## $k=3$, $S_2=5\cdot9=45$.
+X: Путают прилежащий и противолежащий катеты. Площади подобных фигур относят как $k$, а не $k^2$.
+S: Пифагор, sin/cos/tan, подобие по двум углам, $S=\frac12ah$.
+## G|chetyr|Четырёхугольники и многоугольники|Параллелограмм, ромб, прямоугольник, трапеция
+T: Параллелограмм: противоположные стороны и углы равны, диагонали делятся пополам.
+T: Ромб — диагонали перпендикулярны и делят углы. Прямоугольник — диагонали равны. Квадрат — всё вместе.
+T: Трапеция: средняя линия равна полусумме оснований. Сумма углов многоугольника $180°(n-2)$.
+F: $S_{\text{параллел.}}=ah,\quad S_{\text{ромб}}=\frac12d_1d_2,\quad S_{\text{трап.}}=\frac{a+b}{2}h$
+E: Основания трапеции 4 и 10, высота 5. Площадь? ## $\frac{4+10}{2}\cdot5=35$.
+E: Сумма углов выпуклого шестиугольника? ## $180°\cdot4=720°$.
+X: Берут боковую сторону вместо высоты. Считают диагонали параллелограмма равными.
+S: Площадь $=$ сторона $\times$ высота к ней. Ромб — диагонали взаимно перпендикулярны.
+## G|okr|Окружность и круг|Углы, касательные, хорды, вписанные фигуры
+T: Центральный угол равен дуге. Вписанный равен половине дуги, на которую опирается.
+T: Касательная перпендикулярна радиусу в точке касания. Отрезки касательных из одной точки равны.
+T: Вписанный четырёхугольник: сумма противоположных углов $180°$. Описанный: суммы противоположных сторон равны.
+F: $C=2\pi r,\quad S=\pi r^2,\quad R=\frac{abc}{4S}\ (\text{около треугольника}),\quad r=\frac Sp\ (\text{вписанная})$
+E: Вписанный угол опирается на дугу $80°$. Угол? ## $40°$.
+E: Радиус вписанной окружности в квадрат со стороной 6? ## $r=3$.
+X: Путают центральный и вписанный угол. Забывают, что угол между касательной и радиусом — $90°$.
+S: Вписанный угол $=\frac12$ дуги. Касательная $\perp$ радиусу. $r=S/p$.
+## G|ploshch|Площади, координаты и векторы|Клетчатая бумага, координаты, векторы
+T: На клетках: площадь фигуры как прямоугольник минус лишние треугольники, или по формуле Пика.
+T: Координаты середины отрезка — полусумма координат концов. Вектор $\vec{AB}=(x_B-x_A;\,y_B-y_A)$.
+T: Сумма векторов — покоординатно. Длина вектора — по теореме Пифагора.
+F: $AB=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2},\qquad M\left(\frac{x_1+x_2}{2};\frac{y_1+y_2}{2}\right)$
+F: $|\vec a|=\sqrt{x^2+y^2}$
+E: $A(1;2),\ B(4;6)$. Длина $AB$? ## $\sqrt{9+16}=5$.
+E: Середина отрезка $(2;-4)$ и $(8;0)$? ## $(5;-2)$.
+X: Вычитают координаты в неправильном порядке (конец минус начало). Теряют знак при отрицательных координатах.
+S: Расстояние — Пифагор. Середина — среднее. Вектор — конец минус начало.
+## G|vyskaz|Геометрические высказывания и доказательства|Верно ли утверждение
+T: Утверждение неверно, если есть хотя бы один контрпример. Верное нужно подтверждать теоремой.
+T: Типичные верные: вертикальные углы равны; диагонали ромба перпендикулярны; через две точки проходит единственная прямая.
+T: Типичные неверные: любые два равнобедренных треугольника подобны; диагонали параллелограмма равны.
+T: Доказательство: данные, цель, ссылки на признаки или теоремы по шагам.
+F: $\text{сумма смежных углов}=180°,\quad \text{внешний угол треугольника}=\text{сумма двух внутренних, не смежных с ним}$
+E: Верно ли, что диагонали ромба равны? ## Нет. Они равны только у квадрата.
+E: В равнобедренном треугольнике углы при основании? ## Равны. Это свойство равнобедренного треугольника.
+X: Принимают частный случай за общее правило. Путают прямую и обратную теоремы.
+S: Ищи контрпример. Помни основные теоремы и свойства фигур.
+## P|veroyat|Вероятность|Классическое определение, события
+T: Вероятность — доля благоприятных исходов среди всех равновозможных.
+T: Противоположные события: $P(\bar A)=1-P(A)$. Независимые: вероятности перемножаются. Несовместные: складываются.
+T: Для «хотя бы один» удобнее считать противоположное событие «ни одного».
+F: $P(A)=\dfrac{m}{n},\qquad P(A\cap B)=P(A)P(B),\qquad P(A\cup B)=P(A)+P(B)$ для несовместных
+E: Кубик. Вероятность выпадения чётного числа? ## $\frac36=\frac12$.
+E: Два выстрела, вероятности попадания 0,8 и 0,7. Попадут оба? ## $0{,}8\cdot0{,}7=0{,}56$.
+X: Складывают вероятности независимых событий. Считают неравновозможные исходы равновозможными.
+S: Вероятность от 0 до 1. «И» — умножаем, «или» (несовместные) — складываем.
+## P|tablitsy|Чтение таблиц, графиков и диаграмм|Анализ данных
+T: Сначала прочитай заголовок и единицы измерения, потом находи нужные значения.
+T: Среднее арифметическое — сумма на количество. Медиана — середина упорядоченного ряда. Размах — наибольшее минус наименьшее.
+T: Круговая диаграмма: части в сумме дают 100%. На графике смотри на ось и масштаб.
+F: $\bar x=\dfrac{x_1+x_2+\dots+x_n}{n}$
+E: Ряд 2, 5, 5, 9, 14. Среднее и медиана? ## $\frac{35}{5}=7$; медиана 5.
+E: Сектор 25% от 480 человек? ## $480\cdot0{,}25=120$.
+X: Путают среднее и медиану. Не упорядочивают ряд перед поиском медианы. Игнорируют единицы измерения.
+S: Среднее — сумма/количество, медиана — середина, размах — max минус min.
+## P|kombin|Элементы комбинаторики|Перебор, правило умножения
+T: Правило умножения: если выбор делается в несколько шагов, число способов перемножается.
+T: Перестановки $n$ предметов: $n!$. Если порядок не важен — сочетания.
+T: Для малых задач составляй дерево вариантов или таблицу.
+F: $n!=1\cdot2\cdot\ldots\cdot n,\qquad C_n^k=\dfrac{n!}{k!(n-k)!}$
+E: Сколькими способами можно выстроить 4 человека? ## $4!=24$.
+E: Выбрать 2 из 5 человек? ## $C_5^2=\frac{5\cdot4}{2}=10$.
+X: Считают порядок там, где он не важен. Забывают про $0!=1$.
+S: Порядок важен — перестановки, не важен — сочетания, шаги — умножаем.
+</script>
+<script>
+var T=[],cur,S={A:"Алгебра и вычисления",G:"Геометрия",P:"Вероятность и статистика"};
+document.getElementById("raw").textContent.split("\n").forEach(function(l){
+ if(l.indexOf("## ")==0){var p=l.slice(3).split("|");cur={s:p[0],id:p[1],t:p[2],d:p[3],T:[],F:[],E:[],X:[],S:""};T.push(cur)}
+ else if(cur&&/^[TFEXS]: /.test(l)){var k=l[0],v=l.slice(3);if(k=="S")cur.S=v;else if(k=="E")cur.E.push(v.split(" ## "));else cur[k].push(v)}});
+var done=[];try{done=JSON.parse(localStorage.getItem("oge")||"[]")}catch(e){}
+function save(){try{localStorage.setItem("oge",JSON.stringify(done))}catch(e){}}
+var $=function(i){return document.getElementById(i)},q="";
+function nav(){var h="<input id=q placeholder='Поиск тем…' value='"+q+"'>",s="";
+ T.forEach(function(t){if(q&&(t.t+t.d).toLowerCase().indexOf(q.toLowerCase())<0)return;
+  if(t.s!=s){s=t.s;h+="<h4>"+S[s]+"</h4>"}
+  h+="<a href='#"+t.id+"' class='"+(done.indexOf(t.id)>=0?"d ":"")+(location.hash=="#"+t.id?"on":"")+"'>"+t.t+"</a>"});
+ $("nav").innerHTML=h;var i=$("q");i.oninput=function(){q=i.value;nav();$("q").focus();$("q").setSelectionRange(q.length,q.length)};}
+function cards(s){return "<div class=grid>"+T.filter(function(t){return !s||t.s==s}).map(function(t){return "<a class='card"+(done.indexOf(t.id)>=0?" d":"")+"' href='#"+t.id+"'><b>"+t.t+"</b><small>"+t.d+"</small>"+(done.indexOf(t.id)>=0?"<small style='color:var(--ok)'>✓ изучено</small>":"")+"</a>"}).join("")+"</div>"}
+function render(){var id=location.hash.slice(1),t=T.filter(function(x){return x.id==id})[0],h="",n=done.length,pc=Math.round(100*n/T.length);
+ if(t){var i=T.indexOf(t),dn=done.indexOf(t.id)>=0;
+  h="<div class=mu>"+S[t.s]+"</div><h1>"+t.t+"</h1><p class=mu>"+t.d+"</p><h2>Теория</h2>"+t.T.map(function(x){return "<p>"+x+"</p>"}).join("")+
+  "<h2>Основные формулы</h2>"+t.F.map(function(x){return "<div class=box>$$"+x.replace(/^\$|\$$/g,"")+"$$</div>"}).join("")+
+  "<h2>Примеры</h2>"+t.E.map(function(e,j){return "<details><summary>Пример "+(j+1)+". "+e[0]+"</summary><p><b>Решение.</b> "+e[1]+"</p></details>"}).join("")+
+  "<h2>Типичные ошибки</h2>"+t.X.map(function(x){return "<div class=err>"+x+"</div>"}).join("")+
+  "<h2>Шпаргалка</h2><div class=sum>"+t.S+"</div><div class=row><button id=dn class='"+(dn?"":"pri")+"'>"+(dn?"✓ Изучено — снять отметку":"Отметить как изученную")+"</button></div><div class=row>"+
+  (i>0?"<a href='#"+T[i-1].id+"'>← "+T[i-1].t+"</a>":"<span></span>")+(i<T.length-1?"<a href='#"+T[i+1].id+"'>"+T[i+1].t+" →</a>":"")+"</div>"}
+ else if(S[id]){h="<h1>"+S[id]+"</h1>"+cards(id)}
+ else{h="<h1>Привет! Готовимся к ОГЭ по математике 👋</h1><p class=mu>Короткие конспекты с формулами, разобранными примерами и шпаргалками. Изучай темы по порядку и отмечай прогресс.</p><div class=box><b>Изучено тем: "+n+" из "+T.length+" ("+pc+"%)</b><div class=bar><i style='width:"+pc+"%'></i></div></div><h2>Разделы</h2><div class=grid>"+
+  Object.keys(S).map(function(k){var c=T.filter(function(x){return x.s==k});return "<a class=card href='#"+k+"'><b>"+S[k]+"</b><small>"+c.filter(function(x){return done.indexOf(x.id)>=0}).length+" / "+c.length+" тем</small></a>"}).join("")+"</div><h2>Все темы</h2>"+cards()}
+ $("main").innerHTML=h;$("nav").classList.remove("open");nav();window.scrollTo(0,0);
+ var b=$("dn");if(b)b.onclick=function(){var k=done.indexOf(t.id);k>=0?done.splice(k,1):done.push(t.id);save();render()};
+ if(window.MathJax&&MathJax.typesetPromise)MathJax.typesetPromise([$("main")])}
+window.onhashchange=render;
+$("logo").onclick=function(){location.hash=""};$("menu").onclick=function(){$("nav").classList.toggle("open")};
+$("th").onclick=function(){var d=document.documentElement,dk=d.dataset.theme?d.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;d.dataset.theme=dk?"light":"dark"};
+render();
+window.addEventListener("load",function(){if(window.MathJax&&MathJax.startup)MathJax.startup.promise.then(function(){MathJax.typesetPromise([$("main")])})});
+</script>
+</body>
+</html>
